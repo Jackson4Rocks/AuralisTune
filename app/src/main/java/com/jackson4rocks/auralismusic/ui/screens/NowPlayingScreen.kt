@@ -51,6 +51,9 @@ fun NowPlayingScreen(navController: NavController, settingsRepo: SettingsReposit
     val isPlaying by PlayerManager.isPlaying.collectAsState()
     val pos by PlayerManager.positionMs.collectAsState()
     val dur by PlayerManager.durationMs.collectAsState()
+    val swipeArtwork by settingsRepo.gestureSwipeArtwork.collectAsState(initial = true)
+    val doubleTapSeek by settingsRepo.gestureDoubleTapSeek.collectAsState(initial = true)
+    val hapticsEnabled by settingsRepo.gestureHaptics.collectAsState(initial = true)
 
     LaunchedEffect(videoId) {
         if (!videoId.isNullOrBlank() && track?.id != videoId) {
@@ -74,31 +77,35 @@ fun NowPlayingScreen(navController: NavController, settingsRepo: SettingsReposit
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onDoubleTap = { pos ->
-                            val w = size.width
-                            when {
-                                pos.x < w / 3 -> PlayerManager.seekTo((PlayerManager.positionMs.value - 10000).coerceAtLeast(0))
-                                pos.x > 2 * w / 3 -> PlayerManager.seekTo(PlayerManager.positionMs.value + 10000)
-                                else -> PlayerManager.togglePlayPause()
-                            }
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        },
-                    )
-                }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            if (hDrag < -120f) PlayerManager.next()
-                            if (hDrag > 120f) PlayerManager.previous()
-                            hDrag = 0f
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            hDrag += dragAmount
-                        },
-                    )
-                },
+                .then(
+                    if (doubleTapSeek) Modifier.pointerInput(Unit) {
+                        detectTapGestures(
+                            onDoubleTap = { pos ->
+                                val w = size.width
+                                when {
+                                    pos.x < w / 3 -> PlayerManager.seekTo((PlayerManager.positionMs.value - 10000).coerceAtLeast(0))
+                                    pos.x > 2 * w / 3 -> PlayerManager.seekTo(PlayerManager.positionMs.value + 10000)
+                                    else -> PlayerManager.togglePlayPause()
+                                }
+                                if (hapticsEnabled) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                            },
+                        )
+                    } else Modifier,
+                )
+                .then(
+                    if (swipeArtwork) Modifier.pointerInput(Unit) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                if (hDrag < -120f) PlayerManager.next()
+                                if (hDrag > 120f) PlayerManager.previous()
+                                hDrag = 0f
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                hDrag += dragAmount
+                            },
+                        )
+                    } else Modifier,
+                ),
         ) {
             RetroArtworkFrame(
                 thumbnail = track?.thumbnail,

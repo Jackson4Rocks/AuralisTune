@@ -1,13 +1,8 @@
 package com.jackson4rocks.auralismusic.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +14,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -27,6 +21,10 @@ import kotlinx.coroutines.launch
 import com.jackson4rocks.auralismusic.data.AccountRepository
 import com.jackson4rocks.auralismusic.data.SettingsRepository
 import com.jackson4rocks.auralismusic.playback.InnerTubeHolder
+import com.jackson4rocks.auralismusic.ui.components.RetroButton
+import com.jackson4rocks.auralismusic.ui.components.RetroLabel
+import com.jackson4rocks.auralismusic.ui.components.RetroScreen
+import com.jackson4rocks.auralismusic.ui.components.RetroSettingRow
 import com.jackson4rocks.auralismusic.ui.theme.LocalAuralisColors
 
 @Composable
@@ -38,24 +36,34 @@ fun AccountScreen(navController: NavController, settingsRepo: SettingsRepository
     var cookie by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { status = if (InnerTubeHolder.innerTube.hasSapCookieAuth()) "Signed in" else "Signed out" }
-    Column(Modifier.fillMaxSize().background(colors.background).padding(12.dp)) {
-        Text("ACCOUNT", color = colors.primaryText, fontFamily = FontFamily.Monospace)
+
+    RetroScreen(title = "ACCOUNT", onBack = { if (!navController.popBackStack()) navController.navigate("settings") }) {
+        RetroLabel("YOUTUBE MUSIC SESSION")
+        RetroSettingRow("Status", status) {
+            RetroLabel(if (status == "Signed in") "●" else "○", color = colors.primaryText)
+        }
+        RetroLabel("The authentication cookie is stored encrypted and is never shown in full.")
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = cookie,
+            onValueChange = { cookie = it },
+            label = { Text("Paste YouTube Music cookie", color = colors.secondaryText) },
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+        )
         Spacer(Modifier.height(8.dp))
-        Text(status, color = colors.secondaryText, fontFamily = FontFamily.Monospace)
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(value = cookie, onValueChange = { cookie = it }, label = { Text("YouTube Music cookie", color = colors.secondaryText) }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
-        Spacer(Modifier.height(8.dp))
-        Button(onClick = {
+        RetroButton("SIGN IN", {
             InnerTubeHolder.applyCookie(cookie.trim().takeIf { it.isNotEmpty() })
             accountRepo.setCookie(cookie.trim().takeIf { it.isNotEmpty() })
             status = if (InnerTubeHolder.innerTube.hasSapCookieAuth()) "Signed in" else "Signed out"
             cookie = ""
-        }) { Text("Sign in", fontFamily = FontFamily.Monospace) }
+        })
         Spacer(Modifier.height(8.dp))
-        Button(onClick = {
+        RetroButton("SIGN OUT", {
             InnerTubeHolder.applyCookie(null)
             accountRepo.clear()
             status = "Signed out"
-        }) { Text("Sign out", fontFamily = FontFamily.Monospace) }
+        })
     }
 }

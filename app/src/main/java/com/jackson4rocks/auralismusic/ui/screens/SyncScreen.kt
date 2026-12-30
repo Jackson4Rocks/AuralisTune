@@ -1,12 +1,7 @@
 package com.jackson4rocks.auralismusic.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -17,11 +12,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import com.jackson4rocks.auralismusic.data.SettingsRepository
 import com.jackson4rocks.auralismusic.data.SyncRepository
 import com.jackson4rocks.auralismusic.playback.InnerTubeHolder
+import com.jackson4rocks.auralismusic.ui.components.RetroButton
+import com.jackson4rocks.auralismusic.ui.components.RetroDivider
+import com.jackson4rocks.auralismusic.ui.components.RetroLabel
+import com.jackson4rocks.auralismusic.ui.components.RetroScreen
+import com.jackson4rocks.auralismusic.ui.components.RetroSettingRow
 import com.jackson4rocks.auralismusic.ui.theme.LocalAuralisColors
 
 @Composable
@@ -31,19 +32,30 @@ fun SyncScreen(navController: NavController, settingsRepo: SettingsRepository) {
     val syncRepo = remember { SyncRepository(context) }
     val state by syncRepo.state.collectAsState()
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().background(colors.background).padding(12.dp)) {
-        Text("YOUTUBE MUSIC SYNC", color = colors.primaryText, fontFamily = FontFamily.Monospace)
+    val signedIn = InnerTubeHolder.innerTube.hasSapCookieAuth()
+
+    RetroScreen(title = "YOUTUBE MUSIC SYNC", onBack = { if (!navController.popBackStack()) navController.navigate("settings") }) {
+        RetroLabel("IMPORT FROM YOUTUBE MUSIC")
+        Text(if (signedIn) "Connected" else "Sign in required", color = if (signedIn) colors.primaryText else colors.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
+        Spine(12.dp)
+        RetroSettingRow("Status", state.status) { RetroLabel(if (state.lastSyncEpochMs == 0L) "NEVER" else "OK") }
+        RetroSettingRow("Liked songs", "${state.likedSongs.size} tracks")
+        RetroSettingRow("Playlists", "${state.playlists.size} imported")
+        RetroSettingRow("Albums", "${state.albums.size}")
+        RetroSettingRow("Artists", "${state.artists.size}")
+        if (state.errors.isNotEmpty()) {
+            RetroDivider()
+            RetroLabel("ERRORS", color = colors.primaryText)
+            state.errors.forEach { RetroLabel("• $it") }
+        }
+        Spacer(Modifier.height(12.dp))
+        RetroButton("SYNC NOW", { scope.launch { syncRepo.syncAll(InnerTubeHolder.innerTube, signedIn) } })
         Spacer(Modifier.height(8.dp))
-        Text("Status: ${state.status}", color = colors.secondaryText, fontFamily = FontFamily.Monospace)
-        Text("Last sync: ${if (state.lastSyncEpochMs == 0L) "Never" else state.lastSyncEpochMs}", color = colors.secondaryText, fontFamily = FontFamily.Monospace)
-        Text("Liked songs: ${state.likedSongs.size}", color = colors.secondaryText, fontFamily = FontFamily.Monospace)
-        Text("Playlists: ${state.playlists.size}", color = colors.secondaryText, fontFamily = FontFamily.Monospace)
-        Text("Albums: ${state.albums.size}", color = colors.secondaryText, fontFamily = FontFamily.Monospace)
-        Text("Artists: ${state.artists.size}", color = colors.secondaryText, fontFamily = FontFamily.Monospace)
-        state.errors.forEach { Text("Error: $it", color = colors.secondaryText, fontFamily = FontFamily.Monospace) }
-        Spacer(Modifier.height(8.dp))
-        Button(onClick = { scope.launch { syncRepo.syncAll(InnerTubeHolder.innerTube, InnerTubeHolder.innerTube.hasSapCookieAuth()) } }) { Text("Sync now", fontFamily = FontFamily.Monospace) }
-        Spacer(Modifier.height(8.dp))
-        Button(onClick = { syncRepo.clear() }) { Text("Clear sync data", fontFamily = FontFamily.Monospace) }
+        RetroButton("CLEAR SYNC DATA", { syncRepo.clear() })
+        Spacer(Modifier.height(12.dp))
+        RetroLabel("Only import is implemented. Local changes are not written back to YouTube Music.")
     }
 }
+
+@Composable
+private fun Spine(height: androidx.compose.ui.unit.Dp) { Spacer(Modifier.height(height)) }

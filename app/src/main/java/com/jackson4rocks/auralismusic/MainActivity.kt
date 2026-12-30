@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
         PlayerManager.init(applicationContext)
         setContent {
             val themeName by settingsRepo.themeName.collectAsState(initial = "CRT Ivory")
+            val swipeMin by settingsRepo.gestureSwipeMinimize.collectAsState(initial = true)
+            val swipeExpand by settingsRepo.gestureSwipeExpand.collectAsState(initial = true)
             AuralisTheme(themeName = themeName) {
                 val navController = rememberNavController()
                 var playerExpanded by remember { mutableStateOf(false) }
@@ -57,18 +59,20 @@ class MainActivity : ComponentActivity() {
                             val dur by PlayerManager.durationMs.collectAsState()
                             Column {
                                 Box(
-                                    Modifier.pointerInput(Unit) {
-                                        detectVerticalDragGestures(
-                                            onDragEnd = {
-                                                if (dragOffset < -80f) playerExpanded = true
-                                                dragOffset = 0f
-                                            },
-                                            onVerticalDrag = { change, dragAmount ->
-                                                dragOffset += dragAmount
-                                                change.consume()
-                                            },
-                                        )
-                                    },
+                                    Modifier.then(
+                                        if (swipeExpand) Modifier.pointerInput(Unit) {
+                                            detectVerticalDragGestures(
+                                                onDragEnd = {
+                                                    if (dragOffset < -80f) playerExpanded = true
+                                                    dragOffset = 0f
+                                                },
+                                                onVerticalDrag = { change, dragAmount ->
+                                                    dragOffset += dragAmount
+                                                    change.consume()
+                                                },
+                                            )
+                                        } else Modifier,
+                                    ),
                                 ) {
                                     RetroMiniPlayer(
                                         title = track?.title,
@@ -110,6 +114,7 @@ class MainActivity : ComponentActivity() {
                             composable("account") { RetroBackground { AccountScreen(navController, settingsRepo) } }
                             composable("sync") { RetroBackground { SyncScreen(navController, settingsRepo) } }
                             composable("appearance") { RetroBackground { AppearanceScreen(navController, settingsRepo) } }
+                            composable("gestures") { RetroBackground { GesturesSettingsScreen(navController, settingsRepo) } }
                             composable("playback") { RetroBackground { PlaybackSettingsScreen(navController, settingsRepo) } }
                             composable("audio") { RetroBackground { AudioSettingsScreen(navController, settingsRepo) } }
                             composable("lyrics") { RetroBackground { LyricsSettingsScreen(navController, settingsRepo) } }
@@ -129,18 +134,20 @@ class MainActivity : ComponentActivity() {
                             Modifier
                                 .fillMaxSize()
                                 .background(LocalAuralisColors.current.background)
-                                .pointerInput(Unit) {
-                                    detectVerticalDragGestures(
-                                        onDragEnd = {
-                                            if (dragOffset > 120f) playerExpanded = false
-                                            dragOffset = 0f
-                                        },
-                                        onVerticalDrag = { change, dragAmount ->
-                                            if (dragAmount > 0) dragOffset += dragAmount
-                                            change.consume()
-                                        },
-                                    )
-                                }
+                                .then(
+                                    if (swipeMin) Modifier.pointerInput(Unit) {
+                                        detectVerticalDragGestures(
+                                            onDragEnd = {
+                                                if (dragOffset > 120f) playerExpanded = false
+                                                dragOffset = 0f
+                                            },
+                                            onVerticalDrag = { change, dragAmount ->
+                                                if (dragAmount > 0) dragOffset += dragAmount
+                                                change.consume()
+                                            },
+                                        )
+                                    } else Modifier,
+                                )
                                 .padding(top = dragOffset.coerceAtLeast(0f).dp),
                         ) {
                             NowPlayingScreen(navController, settingsRepo)

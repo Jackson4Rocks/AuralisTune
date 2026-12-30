@@ -35,6 +35,11 @@ class SettingsRepository(private val context: Context) {
     private val lyricsSyncedKey = booleanPreferencesKey("lyrics_synced")
     private val lyricsFontSizeKey = floatPreferencesKey("lyrics_font_size")
     private val cacheClearKey = booleanPreferencesKey("cache_cleared")
+    private val gestureSwipeMinimizeKey = booleanPreferencesKey("gesture_swipe_minimize")
+    private val gestureSwipeExpandKey = booleanPreferencesKey("gesture_swipe_expand")
+    private val gestureSwipeArtworkKey = booleanPreferencesKey("gesture_swipe_artwork")
+    private val gestureDoubleTapSeekKey = booleanPreferencesKey("gesture_double_tap_seek")
+    private val gestureHapticsKey = booleanPreferencesKey("gesture_haptics")
 
     val themeName: Flow<String> = context.dataStore.data.map { it[themeKey] ?: "CRT Ivory" }
     val playbackQuality: Flow<String> = context.dataStore.data.map { it[playbackQualityKey] ?: "Auto" }
@@ -55,6 +60,11 @@ class SettingsRepository(private val context: Context) {
     val lyricsAuto: Flow<Boolean> = context.dataStore.data.map { it[lyricsAutoKey] ?: true }
     val lyricsSynced: Flow<Boolean> = context.dataStore.data.map { it[lyricsSyncedKey] ?: true }
     val lyricsFontSize: Flow<Float> = context.dataStore.data.map { it[lyricsFontSizeKey] ?: 1f }
+    val gestureSwipeMinimize: Flow<Boolean> = context.dataStore.data.map { it[gestureSwipeMinimizeKey] ?: true }
+    val gestureSwipeExpand: Flow<Boolean> = context.dataStore.data.map { it[gestureSwipeExpandKey] ?: true }
+    val gestureSwipeArtwork: Flow<Boolean> = context.dataStore.data.map { it[gestureSwipeArtworkKey] ?: true }
+    val gestureDoubleTapSeek: Flow<Boolean> = context.dataStore.data.map { it[gestureDoubleTapSeekKey] ?: true }
+    val gestureHaptics: Flow<Boolean> = context.dataStore.data.map { it[gestureHapticsKey] ?: true }
 
     suspend fun setThemeName(name: String) = context.dataStore.edit { it[themeKey] = name }
     suspend fun setPlaybackQuality(v: String) = context.dataStore.edit { it[playbackQualityKey] = v }
@@ -75,4 +85,9 @@ class SettingsRepository(private val context: Context) {
     suspend fun setLyricsAuto(v: Boolean) = context.dataStore.edit { it[lyricsAutoKey] = v }
     suspend fun setLyricsSynced(v: Boolean) = context.dataStore.edit { it[lyricsSyncedKey] = v }
     suspend fun setLyricsFontSize(v: Float) = context.dataStore.edit { it[lyricsFontSizeKey] = v }
+    suspend fun setGestureSwipeMinimize(v: Boolean) = context.dataStore.edit { it[gestureSwipeMinimizeKey] = v }
+    suspend fun setGestureSwipeExpand(v: Boolean) = context.dataStore.edit { it[gestureSwipeExpandKey] = v }
+    suspend fun setGestureSwipeArtwork(v: Boolean) = context.dataStore.edit { it[gestureSwipeArtworkKey] = v }
+    suspend fun setGestureDoubleTapSeek(v: Boolean) = context.dataStore.edit { it[gestureDoubleTapSeekKey] = v }
+    suspend fun setGestureHaptics(v: Boolean) = context.dataStore.edit { it[gestureHapticsKey] = v }
 }
