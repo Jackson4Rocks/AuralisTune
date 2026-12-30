@@ -48,8 +48,15 @@ object PlayerManager {
     private val _currentTrack = MutableStateFlow<SongItem?>(null)
     val currentTrack: StateFlow<SongItem?> = _currentTrack.asStateFlow()
 
+    val exoPlayer: ExoPlayer?
+        get() = player
+
     private val _lyrics = MutableStateFlow<String?>(null)
     val lyrics: StateFlow<String?> = _lyrics.asStateFlow()
+
+    private var lastPositionMs = 0L
+    private var stallSinceMs = 0L
+    private var recovering = false
 
     private val _shuffle = MutableStateFlow(false)
     val shuffle: StateFlow<Boolean> = _shuffle.asStateFlow()
@@ -72,6 +79,10 @@ object PlayerManager {
                 override fun onPlaybackStateChanged(state: Int) {
                     _durationMs.value = (duration.takeIf { it > 0 } ?: 0L)
                 }
+
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    scope.launch { recoverCurrent() }
+                }
             })
         }
         startPositionUpdates()
@@ -85,14 +96,37 @@ object PlayerManager {
                 if (p != null) {
                     _positionMs.value = p.currentPosition
                     _durationMs.value = p.duration.takeIf { it > 0 } ?: _durationMs.value
+                    val now = System.currentTimeMillis()
+                    if (p.isPlaying) {
+                        if (p.currentPosition == lastPositionMs) {
+                            if (stallSinceMs == 0L) stallSinceMs = now
+                            else if (now - stallSinceMs > 4000L && !recovering) {
+                                recovering = true
+                                scope.launch {
+                                    recoverCurrent()
+                                    kotlinx.coroutines.delay(2000)
+                                    recovering = false
+                                }
+                            }
+                        } else {
+                            stallSinceMs = 0L
+                        }
+                    } else {
+                        stallSinceMs = 0L
+                    }
+                    lastPositionMs = p.currentPosition
                 }
                 delay(500)
             }
         }
     }
 
-    fun playNow(videoId: String, track: SongItem? = null) {
+    fun playNow(videoId: String, track: SongItem? = null, startPositionMs: Long = 0L) {
         val ctx = appContext ?: return
+        try {
+            val intent = android.content.Intent(ctx, PlaybackService::class.java)
+            ctx.startForegroundService(intent)
+        } catch (_: Throwable) { }
         scope.launch {
             try {
                 val tube = InnerTubeHolder.ensure(ctx)
@@ -121,6 +155,7 @@ object PlayerManager {
                 player?.apply {
                     setMediaSource(mediaSource)
                     prepare()
+                    if (startPositionMs > 0) seekTo(startPositionMs)
                     playWhenReady = true
                 }
                 _currentTrack.value = resolvedTrack
@@ -215,6 +250,12 @@ object PlayerManager {
         _queue.value = emptyList()
         _currentIndex.value = null
         _currentTrack.value = null
+    }
+
+    private suspend fun recoverCurrent() {
+        val track = _currentTrack.value ?: return
+        val pos = player?.currentPosition ?: 0L
+        playNow(track.id, track, pos)
     }
 
     fun release() {

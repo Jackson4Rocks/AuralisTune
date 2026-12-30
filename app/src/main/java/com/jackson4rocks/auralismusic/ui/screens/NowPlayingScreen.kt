@@ -18,10 +18,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -61,10 +68,43 @@ fun NowPlayingScreen(navController: NavController, settingsRepo: SettingsReposit
         }
 
         Spacer(Modifier.height(16.dp))
-        RetroArtworkFrame(
-            thumbnail = track?.thumbnail,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-        )
+        var hDrag by remember { mutableStateOf(0f) }
+        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onDoubleTap = { pos ->
+                            val w = size.width
+                            when {
+                                pos.x < w / 3 -> PlayerManager.seekTo((PlayerManager.positionMs.value - 10000).coerceAtLeast(0))
+                                pos.x > 2 * w / 3 -> PlayerManager.seekTo(PlayerManager.positionMs.value + 10000)
+                                else -> PlayerManager.togglePlayPause()
+                            }
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        },
+                    )
+                }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (hDrag < -120f) PlayerManager.next()
+                            if (hDrag > 120f) PlayerManager.previous()
+                            hDrag = 0f
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            hDrag += dragAmount
+                        },
+                    )
+                },
+        ) {
+            RetroArtworkFrame(
+                thumbnail = track?.thumbnail,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
