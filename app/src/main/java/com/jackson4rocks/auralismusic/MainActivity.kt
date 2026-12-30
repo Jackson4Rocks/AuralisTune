@@ -34,7 +34,9 @@ import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.launch
 import com.jackson4rocks.auralismusic.data.SettingsRepository
 import com.jackson4rocks.auralismusic.playback.PlayerManager
-import com.jackson4rocks.auralismusic.ui.components.MiniPlayer
+import com.jackson4rocks.auralismusic.ui.components.RetroBackground
+import com.jackson4rocks.auralismusic.ui.components.RetroBottomBar
+import com.jackson4rocks.auralismusic.ui.components.RetroMiniPlayer
 import com.jackson4rocks.auralismusic.ui.screens.*
 import com.jackson4rocks.auralismusic.ui.theme.AuralisTheme
 import com.jackson4rocks.auralismusic.ui.theme.LocalAuralisColors
@@ -52,9 +54,24 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 Scaffold(
                     bottomBar = {
+                        val track by PlayerManager.currentTrack.collectAsState()
+                        val isPlaying by PlayerManager.isPlaying.collectAsState()
+                        val pos by PlayerManager.positionMs.collectAsState()
+                        val dur by PlayerManager.durationMs.collectAsState()
                         Column {
-                            MiniPlayer(onOpenPlayer = { navController.navigate("nowplaying") })
-                            BottomBar(navController = navController)
+                            RetroMiniPlayer(
+                                title = track?.title,
+                                artist = track?.artists?.joinToString { it.name },
+                                thumbnail = track?.thumbnail,
+                                isPlaying = isPlaying,
+                                progress = if (dur > 0) pos.toFloat() / dur.toFloat() else 0f,
+                                onOpen = { navController.navigate("nowplaying") },
+                                onToggle = { PlayerManager.togglePlayPause() },
+                            )
+                            RetroBottomBar(
+                                current = navController.currentBackStackEntryAsState().value?.destination?.route,
+                                onNavigate = { route -> if (navController.currentBackStackEntry?.destination?.route != route) navController.navigate(route) },
+                            )
                         }
                     },
                     containerColor = LocalAuralisColors.current.background,
@@ -64,29 +81,30 @@ class MainActivity : ComponentActivity() {
                         startDestination = "home",
                         modifier = Modifier.padding(padding),
                     ) {
-                        composable("home") { HomeScreen(navController, settingsRepo) }
-                        composable("explore") { ExploreScreen(navController, settingsRepo) }
-                        composable("search") { SearchScreen(navController, settingsRepo) }
-                        composable("library") { LibraryScreen(navController, settingsRepo) }
+                        composable("home") { RetroBackground { HomeScreen(navController, settingsRepo) } }
+                        composable("explore") { RetroBackground { ExploreScreen(navController, settingsRepo) } }
+                        composable("search") { RetroBackground { SearchScreen(navController, settingsRepo) } }
+                        composable("library") { RetroBackground { LibraryScreen(navController, settingsRepo) } }
                         composable("artist/{id}") { backStack -> ArtistScreen(navController, settingsRepo, backStack.arguments?.getString("id").orEmpty()) }
                         composable("album/{id}") { backStack -> AlbumScreen(navController, settingsRepo, backStack.arguments?.getString("id").orEmpty()) }
                         composable("playlist/{id}") { backStack -> PlaylistScreen(navController, settingsRepo, backStack.arguments?.getString("id").orEmpty()) }
-                        composable("nowplaying") { NowPlayingScreen(navController, settingsRepo) }
-                        composable("queue") { QueueScreen(navController, settingsRepo) }
-                        composable("settings") { SettingsScreen(navController, settingsRepo) }
-                        composable("account") { AccountScreen(navController, settingsRepo) }
-                        composable("sync") { SyncScreen(navController, settingsRepo) }
-                        composable("appearance") { AppearanceScreen(navController, settingsRepo) }
-                        composable("playback") { PlaybackSettingsScreen(navController, settingsRepo) }
-                        composable("audio") { AudioSettingsScreen(navController, settingsRepo) }
-                        composable("lyrics") { LyricsSettingsScreen(navController, settingsRepo) }
-                        composable("librarystorage") { LibraryStorageSettingsScreen(navController, settingsRepo) }
-                        composable("notifications") { NotificationsSettingsScreen(navController, settingsRepo) }
-                        composable("privacy") { PrivacySettingsScreen(navController, settingsRepo) }
-                        composable("backup") { BackupRestoreScreen(navController, settingsRepo) }
-                        composable("advanced") { AdvancedDiagnosticsScreen(navController, settingsRepo) }
-                        composable("about") { AboutScreen(navController, settingsRepo) }
-                        composable("licenses") { LicensesScreen(navController, settingsRepo) }
+                        composable("nowplaying") { RetroBackground { NowPlayingScreen(navController, settingsRepo) } }
+                        composable("queue") { RetroBackground { QueueScreen(navController, settingsRepo) } }
+                        composable("settings") { RetroBackground { SettingsScreen(navController, settingsRepo) } }
+                        composable("account") { RetroBackground { AccountScreen(navController, settingsRepo) } }
+                        composable("sync") { RetroBackground { SyncScreen(navController, settingsRepo) } }
+                        composable("appearance") { RetroBackground { AppearanceScreen(navController, settingsRepo) } }
+                        composable("playback") { RetroBackground { PlaybackSettingsScreen(navController, settingsRepo) } }
+                        composable("audio") { RetroBackground { AudioSettingsScreen(navController, settingsRepo) } }
+                        composable("lyrics") { RetroBackground { LyricsSettingsScreen(navController, settingsRepo) } }
+                        composable("librarystorage") { RetroBackground { LibraryStorageSettingsScreen(navController, settingsRepo) } }
+                        composable("notifications") { RetroBackground { NotificationsSettingsScreen(navController, settingsRepo) } }
+                        composable("privacy") { RetroBackground { PrivacySettingsScreen(navController, settingsRepo) } }
+                        composable("backup") { RetroBackground { BackupRestoreScreen(navController, settingsRepo) } }
+                        composable("advanced") { RetroBackground { AdvancedDiagnosticsScreen(navController, settingsRepo) } }
+                        composable("about") { RetroBackground { AboutScreen(navController, settingsRepo) } }
+                        composable("licenses") { RetroBackground { LicensesScreen(navController, settingsRepo) } }
+                        composable("lyricsview") { RetroBackground { LyricsScreen(navController, settingsRepo) } }
                     }
                 }
             }

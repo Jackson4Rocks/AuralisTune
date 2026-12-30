@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
@@ -38,6 +41,10 @@ import kotlinx.coroutines.withContext
 import com.jackson4rocks.auralismusic.data.SettingsRepository
 import com.jackson4rocks.auralismusic.playback.InnerTubeHolder
 import com.jackson4rocks.auralismusic.playback.PlaybackHolder
+import com.jackson4rocks.auralismusic.ui.components.RetroCard
+import com.jackson4rocks.auralismusic.ui.components.RetroLabel
+import com.jackson4rocks.auralismusic.ui.components.RetroPill
+import com.jackson4rocks.auralismusic.ui.components.RetroTitle
 import com.jackson4rocks.auralismusic.ui.theme.LocalAuralisColors
 
 @Composable
@@ -47,12 +54,12 @@ fun HomeScreen(navController: NavController, settingsRepo: SettingsRepository) {
     var home by remember { mutableStateOf<BrowsePage?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
+    var selectedCategory by remember { mutableStateOf("Home") }
 
     LaunchedEffect(Unit) {
         try {
             val tube = InnerTubeHolder.ensure(context)
-            val result = withContext(Dispatchers.IO) { tube.home() }
-            home = result
+            home = withContext(Dispatchers.IO) { tube.home() }
         } catch (t: Throwable) {
             error = t.message
         } finally {
@@ -60,66 +67,70 @@ fun HomeScreen(navController: NavController, settingsRepo: SettingsRepository) {
         }
     }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp),
     ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(32.dp).background(colors.surfaceVariant)) {
+                Text("A", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.align(Alignment.Center))
+            }
+            Spacer(Modifier.padding(6.dp))
+            RetroTitle("AuralisTune", size = 18.dp)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(32.dp).clickable { navController.navigate("search") }) {
+                Text("⌕", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.align(Alignment.Center))
+            }
+            Spacer(Modifier.padding(6.dp))
+            Box(Modifier.size(32.dp).background(colors.surfaceVariant)) {
+                Text("L", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.align(Alignment.Center))
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Home", "Explore", "Library").forEach { cat ->
+                RetroPill(cat, selectedCategory == cat) { selectedCategory = cat }
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        RetroCard(Modifier.fillMaxWidth().height(150.dp)) {
+            Column {
+                Text("Good afternoon,", color = colors.primaryText, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                Text("Listener!", color = colors.primaryText, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text("Discover something new...", color = colors.secondaryText, fontFamily = FontFamily.Monospace)
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
         when {
-            loading -> CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.Center),
-                color = colors.accent,
-            )
-            error != null -> Text("Error: $error", color = colors.primaryText)
+            loading -> CircularProgressIndicator(color = colors.accent, modifier = Modifier.align(Alignment.CenterHorizontally))
+            error != null -> Text("Error: $error", color = colors.primaryText, fontFamily = FontFamily.Monospace)
             home != null -> {
-                LazyColumn(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-                    item {
-                        Text(
-                            text = "HOME",
-                            color = colors.primaryText,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                    }
-                    items(home!!.sections) { section: Section ->
-                        Text(
-                            text = section.title ?: "",
-                            color = colors.secondaryText,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            section.items.take(6).forEach { item: YTItem ->
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            if (item is SongItem) {
-                                                PlaybackHolder.currentVideoId = item.id
-                                                navController.navigate("nowplaying")
-                                            }
-                                        },
-                                ) {
-                                    AsyncImage(
-                                        model = item.thumbnail,
-                                        contentDescription = item.title,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(96.dp),
-                                    )
-                                    Text(
-                                        text = item.title,
-                                        color = colors.primaryText,
-                                        fontFamily = FontFamily.Monospace,
-                                        maxLines = 1,
-                                    )
+                home!!.sections.take(4).forEach { section: Section ->
+                    RetroTitle(section.title ?: "", modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(section.items.take(8)) { item: YTItem ->
+                            RetroCard(Modifier.size(width = 120.dp, height = 150.dp)) {
+                                Column {
+                                    AsyncImage(model = item.thumbnail, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(90.dp))
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(item.title, color = colors.primaryText, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                    if (item is SongItem) {
+                                        Text(item.artists.joinToString { it.name }, color = colors.secondaryText, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                    }
                                 }
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
                     }
                 }
             }
         }
+        Spacer(Modifier.height(80.dp))
     }
 }
