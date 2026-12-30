@@ -20,6 +20,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -219,18 +226,31 @@ fun RetroBottomBar(current: String?, onNavigate: (String) -> Unit) {
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        listOf("home" to "HOME", "explore" to "EXPLORE", "library" to "LIBRARY").forEach { (route, label) ->
-            Box(
+        val tabs = listOf(
+            Triple("home", "HOME", Icons.Filled.Home),
+            Triple("explore", "EXPLORE", Icons.Filled.Explore),
+            Triple("library", "LIBRARY", Icons.Filled.LibraryMusic),
+        )
+        tabs.forEach { (route, label, icon) ->
+            val selected = current == route
+            Column(
                 modifier = Modifier
-                    .background(if (current == route) colors.primaryText else colors.surfaceVariant)
                     .clickable { onNavigate(route) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = if (selected) colors.primaryText else colors.secondaryText,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = label,
-                    color = if (current == route) colors.background else colors.primaryText,
+                    color = if (selected) colors.primaryText else colors.secondaryText,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                 )
             }
         }
@@ -269,9 +289,14 @@ fun RetroMiniPlayer(
                     .border(1.dp, colors.border)
                     .background(colors.surfaceVariant)
                     .clickable { onToggle() }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(8.dp),
             ) {
-                Text(if (isPlaying) "PAUSE" else "PLAY", color = colors.primaryText, fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+                Icon(
+                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    tint = colors.primaryText,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
         Spacer(Modifier.height(6.dp))

@@ -1,6 +1,7 @@
 package com.jackson4rocks.auralismusic.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,11 +13,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,9 +32,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.metrolist.innertubex.pages.BrowsePage
@@ -74,35 +83,42 @@ fun HomeScreen(navController: NavController, settingsRepo: SettingsRepository) {
             .padding(12.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).background(colors.surfaceVariant)) {
-                Text("A", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.align(Alignment.Center))
+            Box(Modifier.size(32.dp).background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
+                Text("A", color = colors.primaryText, fontFamily = FontFamily.Monospace)
             }
-            Spacer(Modifier.padding(6.dp))
+            Spacer(Modifier.width(8.dp))
             RetroTitle("AuralisTune", size = 18.dp)
             Spacer(Modifier.weight(1f))
-            Box(Modifier.size(32.dp).clickable { navController.navigate("search") }) {
-                Text("⌕", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.align(Alignment.Center))
+            Box(Modifier.size(36.dp).clickable { navController.navigate("search") }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Search, contentDescription = "Search", tint = colors.primaryText, modifier = Modifier.size(22.dp))
             }
-            Spacer(Modifier.padding(6.dp))
-            Box(Modifier.size(32.dp).background(colors.surfaceVariant)) {
-                Text("L", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.align(Alignment.Center))
+            Box(Modifier.size(32.dp).background(colors.surfaceVariant), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Person, contentDescription = "Account", tint = colors.primaryText, modifier = Modifier.size(20.dp))
             }
         }
 
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Home", "Explore", "Library").forEach { cat ->
-                RetroPill(cat, selectedCategory == cat) { selectedCategory = cat }
+                RetroPill(cat, selectedCategory == cat) {
+                    selectedCategory = cat
+                    if (cat != "Home") navController.navigate(cat.lowercase())
+                }
             }
         }
 
         Spacer(Modifier.height(12.dp))
-        RetroCard(Modifier.fillMaxWidth().height(150.dp)) {
-            Column {
-                Text("Good afternoon,", color = colors.primaryText, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
-                Text("Listener!", color = colors.primaryText, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+        Box(Modifier.fillMaxWidth().height(150.dp).background(colors.surface).border(1.dp, colors.border)) {
+            val banner = home?.sections?.firstOrNull()?.items?.firstOrNull()?.thumbnail
+            if (banner != null) {
+                AsyncImage(model = banner, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+            Box(Modifier.fillMaxSize().background(Color(0xB3000000)))
+            Column(Modifier.padding(14.dp)) {
+                Text("Good afternoon,", color = colors.primaryText, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text("Listener!", color = colors.primaryText, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("Discover something new...", color = colors.secondaryText, fontFamily = FontFamily.Monospace)
+                Text("Discover something new...", color = colors.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
             }
         }
 
@@ -116,13 +132,13 @@ fun HomeScreen(navController: NavController, settingsRepo: SettingsRepository) {
                     RetroTitle(section.title ?: "", modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(section.items.take(8)) { item: YTItem ->
-                            RetroCard(Modifier.size(width = 120.dp, height = 150.dp)) {
+                            RetroCard(Modifier.size(width = 104.dp, height = 146.dp)) {
                                 Column {
-                                    AsyncImage(model = item.thumbnail, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(90.dp))
+                                    AsyncImage(model = item.thumbnail, contentDescription = item.title, modifier = Modifier.fillMaxWidth().height(84.dp))
                                     Spacer(Modifier.height(4.dp))
-                                    Text(item.title, color = colors.primaryText, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                    Text(item.title, color = colors.primaryText, fontFamily = FontFamily.Monospace, fontSize = 11.sp, maxLines = 2)
                                     if (item is SongItem) {
-                                        Text(item.artists.joinToString { it.name }, color = colors.secondaryText, fontFamily = FontFamily.Monospace, maxLines = 1)
+                                        Text(item.artists.joinToString { it.name }, color = colors.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 10.sp, maxLines = 1)
                                     }
                                 }
                             }

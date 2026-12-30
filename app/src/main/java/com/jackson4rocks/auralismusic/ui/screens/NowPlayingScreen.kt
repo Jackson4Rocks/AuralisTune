@@ -15,6 +15,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,7 +77,7 @@ fun NowPlayingScreen(navController: NavController, settingsRepo: SettingsReposit
                 RetroLabel("NOW PLAYING", color = colors.primaryText)
                 RetroLabel("Playing from YouTube Music")
             }
-            Text("⋮", color = colors.primaryText, fontFamily = FontFamily.Monospace)
+            Icon(Icons.Filled.MoreVert, contentDescription = "More", tint = colors.primaryText, modifier = Modifier.size(22.dp))
         }
 
         Spacer(Modifier.height(16.dp))
@@ -119,7 +129,7 @@ fun NowPlayingScreen(navController: NavController, settingsRepo: SettingsReposit
                 RetroTitle(track?.title ?: "Unknown", size = 20.dp)
                 RetroLabel(track?.artists?.joinToString { it.name } ?: "")
             }
-            Text("♡", color = colors.primaryText, fontFamily = FontFamily.Monospace)
+            Icon(Icons.Filled.FavoriteBorder, contentDescription = "Favourite", tint = colors.primaryText, modifier = Modifier.size(24.dp))
         }
 
         Spacer(Modifier.height(8.dp))
@@ -145,8 +155,8 @@ fun NowPlayingScreen(navController: NavController, settingsRepo: SettingsReposit
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("⤨", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.clickable { PlayerManager.toggleShuffle() })
-            Text("⏮", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.clickable { PlayerManager.previous() })
+            Icon(Icons.Filled.Shuffle, contentDescription = "Shuffle", tint = colors.primaryText, modifier = Modifier.size(22.dp).clickable { PlayerManager.toggleShuffle() })
+            Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous", tint = colors.primaryText, modifier = Modifier.size(30.dp).clickable { PlayerManager.previous() })
             Box(
                 modifier = Modifier
                     .size(64.dp)
@@ -155,10 +165,15 @@ fun NowPlayingScreen(navController: NavController, settingsRepo: SettingsReposit
                     .clickable { PlayerManager.togglePlayPause() },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(if (isPlaying) "❚❚" else "▶", color = colors.primaryText, fontFamily = FontFamily.Monospace)
+                Icon(
+                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = if (isPlaying) "Pause" else "Play",
+                    tint = colors.primaryText,
+                    modifier = Modifier.size(32.dp),
+                )
             }
-            Text("⏭", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.clickable { PlayerManager.next() })
-            Text("↻", color = colors.primaryText, fontFamily = FontFamily.Monospace, modifier = Modifier.clickable { PlayerManager.cycleRepeat() })
+            Icon(Icons.Filled.SkipNext, contentDescription = "Next", tint = colors.primaryText, modifier = Modifier.size(30.dp).clickable { PlayerManager.next() })
+            Icon(Icons.Filled.Repeat, contentDescription = "Repeat", tint = colors.primaryText, modifier = Modifier.size(22.dp).clickable { PlayerManager.cycleRepeat() })
         }
 
         Spacer(Modifier.height(16.dp))

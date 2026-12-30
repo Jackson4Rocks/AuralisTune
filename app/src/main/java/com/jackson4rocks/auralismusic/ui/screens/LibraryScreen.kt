@@ -52,11 +52,16 @@ fun LibraryScreen(navController: NavController, settingsRepo: SettingsRepository
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var selected by remember { mutableStateOf("Songs") }
+    var signedIn by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         try {
             val tube = InnerTubeHolder.ensure(context)
-            library = withContext(Dispatchers.IO) { tube.browsePage("FEmusic_library_songs", setLogin = tube.hasSapCookieAuth()) }
+            if (!tube.hasSapCookieAuth()) {
+                signedIn = false
+                return@LaunchedEffect
+            }
+            library = withContext(Dispatchers.IO) { tube.browsePage("FEmusic_library_songs", setLogin = true) }
         } catch (t: Throwable) {
             error = t.message
         } finally {
@@ -73,6 +78,11 @@ fun LibraryScreen(navController: NavController, settingsRepo: SettingsRepository
         Spacer(Modifier.height(8.dp))
         when {
             loading -> CircularProgressIndicator(color = colors.accent)
+            !signedIn -> {
+                RetroLabel("Sign in to YouTube Music to load your library.", color = colors.primaryText)
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.Button(onClick = { navController.navigate("account") }) { Text("SIGN IN", fontFamily = FontFamily.Monospace) }
+            }
             error != null -> RetroLabel("Error: $error", color = colors.primaryText)
             library != null -> {
                 val items = library!!.sections.flatMap { it.items }

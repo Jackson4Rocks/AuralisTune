@@ -48,9 +48,18 @@ fun ExploreScreen(navController: NavController, settingsRepo: SettingsRepository
     LaunchedEffect(Unit) {
         try {
             val tube = InnerTubeHolder.ensure(context)
-            val chartsPage = withContext(Dispatchers.IO) { tube.charts() }
-            val moodPage = withContext(Dispatchers.IO) { tube.moodsAndGenres() }
-            sections = chartsPage.sections + moodPage.sections
+            val result = mutableListOf<Section>()
+            try {
+                result += withContext(Dispatchers.IO) { tube.charts() }.sections
+            } catch (t: Throwable) {
+                error = t.message
+            }
+            try {
+                result += withContext(Dispatchers.IO) { tube.moodsAndGenres() }.sections
+            } catch (t: Throwable) {
+                if (error == null) error = t.message
+            }
+            sections = result
         } catch (t: Throwable) { error = t.message } finally { loading = false }
     }
     RetroScreen(title = "EXPLORE") {

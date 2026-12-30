@@ -70,7 +70,16 @@ object PlayerManager {
         if (player != null) return
         appContext = context.applicationContext
         lastContext.set(appContext)
-        player = ExoPlayer.Builder(appContext!!).build().apply {
+        player = ExoPlayer.Builder(appContext!!)
+            .setAudioAttributes(
+                androidx.media3.common.AudioAttributes.Builder()
+                    .setUsage(androidx.media3.common.C.USAGE_MEDIA)
+                    .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC)
+                    .build(),
+                true,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .build().apply {
             addListener(object : androidx.media3.common.Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     _isPlaying.value = isPlaying
@@ -125,8 +134,10 @@ object PlayerManager {
         val ctx = appContext ?: return
         try {
             val intent = android.content.Intent(ctx, PlaybackService::class.java)
-            ctx.startForegroundService(intent)
-        } catch (_: Throwable) { }
+            ctx.startService(intent)
+        } catch (t: Throwable) {
+            android.util.Log.e("PlayerManager", "startService failed", t)
+        }
         scope.launch {
             try {
                 val tube = InnerTubeHolder.ensure(ctx)
@@ -134,23 +145,37 @@ object PlayerManager {
                 val queueData = withContext(Dispatchers.IO) { tube.watchQueue(videoId = videoId) }
                 val resolvedTrack = track ?: queueData.currentIndex?.let { queueData.items.items.getOrNull(it) }
                     ?: queueData.items.items.firstOrNull()
-                val hints = ContentHints(wantVideo = false).withStreamCapabilities(allowSabr = false)
+                val hints = ContentHints(wantVideo = false).withStreamCapabilities(
+                    allowHls = true,
+                    allowSabr = false,
+                    allowProgressive = true,
+                )
                 val playable = withContext(Dispatchers.IO) { streams.resolve(videoId, hints) }
                 val url: String
                 val headers: Map<String, String>
+                val mimeType: String?
                 when (playable) {
                     is PlayableStream.Direct -> {
                         url = playable.audioUrl
                         headers = playable.stream.headers
+                        mimeType = playable.stream.mimeType
                     }
                     is PlayableStream.Hls -> {
                         url = playable.url
                         headers = playable.stream.headers
+                        mimeType = androidx.media3.common.MimeTypes.APPLICATION_M3U8
                     }
                     is PlayableStream.Sabr -> return@launch
                 }
-                val factory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
-                val mediaItem = MediaItem.fromUri(url)
+                val factory = DefaultHttpDataSource.Factory()
+                    .setDefaultRequestProperties(headers)
+                    .setConnectTimeoutMs(15_000)
+                    .setReadTimeoutMs(20_000)
+                    .setAllowCrossProtocolRedirects(true)
+                val mediaItem = MediaItem.Builder()
+                    .setUri(url)
+                    .apply { if (mimeType != null) setMimeType(mimeType) }
+                    .build()
                 val mediaSource = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(factory).createMediaSource(mediaItem)
                 player?.apply {
                     setMediaSource(mediaSource)
@@ -163,7 +188,8 @@ object PlayerManager {
                 _currentIndex.value = queueData.currentIndex ?: 0
                 PlaybackHolder.currentVideoId = videoId
                 loadLyrics(videoId)
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
+                android.util.Log.e("PlayerManager", "playNow failed for $videoId", t)
             }
         }
     }
@@ -174,7 +200,8 @@ object PlayerManager {
             val tube = InnerTubeHolder.ensure(ctx)
             val lyrics = withContext(Dispatchers.IO) { tube.lyricsForVideo(videoId) }
             _lyrics.value = lyrics?.text
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            android.util.Log.e("PlayerManager", "lyrics failed for $videoId", t)
             _lyrics.value = null
         }
     }
